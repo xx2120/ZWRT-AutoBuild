@@ -254,6 +254,48 @@ jobs:
           cd zwrt
           make download -j$(nproc) || (echo '并行下载失败，串行重试' && make download -j1 V=s)
 
+      - name: 修复 golang1.26 host 编译的 GCC 兼容性问题
+        run: |
+          set -euo pipefail
+          cd zwrt
+          GOLANG_MK="package/feeds/packages/lang/golang/golang1.26/Makefile"
+          if [ ! -f "$GOLANG_MK" ]; then
+            echo "::warning::未找到 $GOLANG_MK，跳过 golang GCC 兼容补丁"
+            exit 0
+          fi
+          if grep -q 'std=gnu17' "$GOLANG_MK"; then
+            echo "补丁已存在，无需重复注入"
+            exit 0
+          fi
+          # 在 Host/Compile 定义内的 $(HOST_GO_VARS) 之后注入 CC="$(HOSTCC_NOCACHE) -std=gnu17"
+          # 这样 Go 编译 host 工具时强制使用 gnu17 标准，避开 GCC 14/15 的 C23 严格检查
+          python3 - "$GOLANG_MK" <<'PY'
+          import sys, re
+          path = sys.argv[1]
+          src = open(path, encoding='utf-8').read()
+          # 定位 define Host/Compile 块
+          m = re.search(r'(define Host/Compile\n.*?)(\nendef)', src, re.S)
+          if not m:
+              raise SystemExit('::error::未在 Makefile 中找到 define Host/Compile 块')
+          block = m.group(1)
+          if 'std=gnu17' in block:
+              raise SystemExit('补丁已存在')
+          # 在 $(HOST_GO_VARS) 后面插入 CC 覆盖（保持行尾反斜杠）
+          new_block = block.replace(
+              '$(HOST_GO_VARS)',
+              '$(HOST_GO_VARS) \\\n\t\tCC="$(HOSTCC_NOCACHE) -std=gnu17"',
+              1
+          )
+          src = src[:m.start(1)] + new_block + src[m.end(1):]
+          open(path, 'w', encoding='utf-8').write(src)
+          print('已为 Host/Compile 注入 -std=gnu17 补丁')
+          PY
+          # 复查
+          grep -n 'std=gnu17' "$GOLANG_MK" || {
+            echo "::error::补丁注入后仍未找到 std=gnu17，请检查 golang1.26 Makefile 结构是否变化";
+            exit 1;
+          }
+
       - name: 编译固件
         if: ${{ env.CHECK_ONLY != 'true' }}
         run: |
