@@ -11,7 +11,7 @@
 - 移除 `luci-app-passwall2`：PassWall2 及其外部依赖源（openwrt-passwall2、openwrt-passwall-packages）整体下线
 - 添加 `luci-app-openclash`：OpenClash 代理（上游 `fxfall/luci` feed 内置 0.48.002；TUN 依赖由上游 `kmod-npu-tun` 以 `PROVIDES:=kmod-tun` 提供，其余依赖由 Kconfig 自动选中）
 - `luci-app-zte-iptv` 已于 2026-12-16 添加，本次保持不变
-- 添加 luci-app-adguardhome、luci-app-mosdns、luci-theme-argon、lrzsz、luci-app-samba4、luci-app-ddns、luci-app-store、luci-app-lucky、luci-app-udpxy、luci-app-quickfile 及对应依赖。
+- 添加 luci-app-adguardhome、luci-app-mosdns、luci-theme-argon、lrzsz、luci-app-samba4、luci-app-ddns、luci-app-store、luci-app-lucky、luci-app-udpxy及对应依赖。
 
 ## 2026-12-16
 
