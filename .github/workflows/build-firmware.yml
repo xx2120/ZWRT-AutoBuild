@@ -163,12 +163,6 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
-          # 添加 iStore feed（官方集成方式）
-          echo 'src-git istore https://github.com/linkease/istore;main' >> feeds.conf.default
-          ./scripts/feeds update istore
-          ./scripts/feeds install -d y -p istore luci-app-store
-          
-          # 原有 feeds
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
