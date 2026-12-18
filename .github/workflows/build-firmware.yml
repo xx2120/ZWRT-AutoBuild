@@ -176,14 +176,26 @@ jobs:
       - name: 初始化 feeds
         run: |
           set -euo pipefail
-          cd zwrt
-          ./scripts/feeds update -a
-          ./scripts/feeds install -a
-          # istore
+          cd zwrt         
+          # 1) 引入 istore feed
           grep -q 'src-git istore' feeds.conf.default || \
             echo 'src-git istore https://github.com' >> feeds.conf.default
-          ./scripts/feeds update istore
-          ./scripts/feeds install -f -d y -p istore luci-app-store          
+          
+          # 2) 统一更新所有 feed
+          ./scripts/feeds update -a
+          
+          # 3) 兼容补丁：若当前源码树不存在 libuci-lua，则替换为新版对应的 luci-lua-runtime
+          if ! grep -rq "Package/libuci-lua" feeds/ package/; then
+            echo "检测到源码树无 libuci-lua，自动替换为 luci-lua-runtime"
+            sed -i 's/+libuci-lua/+luci-lua-runtime/g' feeds/istore/luci/luci-app-store/Makefile
+          fi
+
+          # 4) 安装所有常规 feed，并单独按依赖链安装 luci-app-store
+          ./scripts/feeds install -a
+          ./scripts/feeds install -f -d y -p istore luci-app-store
+
+          # 5) 确认源码就位
+          ls -d package/feeds/istore/luci-app-store       
       
       - name: 写入基础配置 + 应用插件清单并逐个校验
         run: |
