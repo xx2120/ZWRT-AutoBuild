@@ -181,15 +181,19 @@ jobs:
           # 1. 先处理上游 feeds
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-
-          # 2. 关键：先补一个空行，再追加 iStore feed
-          #    否则如果 feeds.conf.default 末尾无换行，配置会粘连导致静默失效
+          
+          # 追加 iStore 及其依赖所需的三个 feed
           echo >> feeds.conf.default
           echo 'src-git istore https://github.com/linkease/istore;main' >> feeds.conf.default
+          echo 'src-git nas https://github.com/linkease/nas-packages.git;master' >> feeds.conf.default
+          echo 'src-git nas_luci https://github.com/linkease/nas-packages-luci.git;main' >> feeds.conf.default
 
-          # 3. 强制更新 iStore 索引，并安装 luci-app-store
-          #    -d y 参数会强制安装依赖，避免因依赖警告被跳过
+          # 更新这三个 feed
           ./scripts/feeds update istore
+          ./scripts/feeds update nas
+          ./scripts/feeds update nas_luci
+
+          # 强制安装 luci-app-store（-d y 会一并解析并安装其依赖）
           ./scripts/feeds install -d y -p istore luci-app-store
           
       - name: 写入基础配置 + 应用插件清单并逐个校验
