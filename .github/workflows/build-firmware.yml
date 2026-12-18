@@ -95,27 +95,16 @@ jobs:
       - name: 实时拉取 fxfall/ZWRT 源码
         run: |
           set -euo pipefail
-          GH_HOST="https://github.com"
-          REPO_PATH="fxfall/ZWRT.git"
-          REPO_URL="${GH_HOST}/${REPO_PATH}"
           echo "拉取 fxfall/ZWRT @ ${UPSTREAM_REF}"
-          if [[ "${UPSTREAM_REF}" =~ ^[0-9a-f]{7,40}$ ]]; then
-            git init zwrt
-            cd zwrt
-            git remote add origin "${REPO_URL}"
-            git fetch origin "${UPSTREAM_REF}"
-            git checkout FETCH_HEAD
-          else
-            git clone --depth 1 --branch "${UPSTREAM_REF}" \
-              "${REPO_URL}" zwrt || {
-                echo "::error::clone 失败（ref=${UPSTREAM_REF}），回退到默认分支"
-                rm -rf zwrt
-                git clone --depth 1 "${REPO_URL}" zwrt
-              }
-            cd zwrt
-          fi
+          git clone --depth 1 --branch "${UPSTREAM_REF}" \
+            https://github.com/fxfall/ZWRT.git zwrt || {
+              echo "::error::clone 失败（ref=${UPSTREAM_REF}），回退到默认分支"
+              rm -rf zwrt
+              git clone --depth 1 https://github.com/fxfall/ZWRT.git zwrt
+            }
+          cd zwrt
           echo "UPSTREAM_SHA=$(git rev-parse HEAD)" | tee -a "$GITHUB_ENV"
-          echo "UPSTREAM_REF_USED=${UPSTREAM_REF}" | tee -a "$GITHUB_ENV"
+          echo "UPSTREAM_REF_USED=$(git rev-parse --abbrev-ref HEAD)" | tee -a "$GITHUB_ENV"
 
       - name: 释放磁盘空间
         run: |
