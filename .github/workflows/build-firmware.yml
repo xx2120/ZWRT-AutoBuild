@@ -176,6 +176,10 @@ jobs:
             sed -i 's|\.\./\.\./luci\.mk|$(TOPDIR)/feeds/luci/luci.mk|g' {} \;
           echo "iStore 包已复制并修复路径"
           
+      - name: 修复 iStore 编译可能缺失的 key-build.pub
+        run: |
+          touch feeds/istore/luci-app-store/src/key-build.pub 2>/dev/null || true          
+          
       - name: 替换 golang 并准备 MosDNS 依赖
         run: |
           set -euo pipefail
