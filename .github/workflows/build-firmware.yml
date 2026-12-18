@@ -3,8 +3,8 @@ name: Build ZWRT Firmware
 # 每 24 小时（北京时间每天 02:07）自动编译；GitHub schedule 按 UTC，故写 18:07（前一天）
 # 分钟用 7 而非 0：避开整点拥堵，降低被丢弃概率
 on:
-  schedule:
-    - cron: '7 18 * * *'
+  #schedule:
+    # - cron: '7 18 * * *'
   workflow_dispatch:
     inputs:
       upstream_ref:
