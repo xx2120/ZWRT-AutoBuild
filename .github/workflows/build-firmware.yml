@@ -325,8 +325,11 @@ jobs:
           make -j$(nproc) > /tmp/build.log 2>&1 || {
             echo '=== 并行编译失败，提取关键错误 ==='
             grep -E 'ERROR:|failed to build|Error [12]|error:' /tmp/build.log | tail -50 || true
-            echo '=== 最后 30 行编译输出 ==='
-            tail -30 /tmp/build.log
+            FAILED_PKG=$(grep -E 'ERROR: .* failed to build' /tmp/build.log | head -1 | sed -E 's/.*ERROR: (.*) failed to build.*/\1/')
+            if [ -n "$FAILED_PKG" ]; then
+              echo "=== 自动单线程重编 ${FAILED_PKG} 捕获精确根因 ==="
+              make "${FAILED_PKG}/compile" -j1 V=s 2>&1 | tail -80 || true
+            fi
             exit 1
           }
 
