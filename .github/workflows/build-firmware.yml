@@ -158,7 +158,24 @@ jobs:
             echo "已复制 ${found} 个包到 ${dest}"
             echo "::endgroup::"
           done < ../cfg/packages.extra.conf
-            
+          
+      - name: 手动克隆并修复 iStore 包
+        run: |
+          set -euo pipefail
+          cd zwrt
+          # 完整克隆 istore 仓库
+          rm -rf /tmp/istore-full
+          git clone --depth 1 https://github.com/linkease/istore.git /tmp/istore-full
+          # 将 luci/ 下的 4 个包复制到 package/extra/istore/
+          mkdir -p package/extra/istore
+          for pkg in luci-app-store luci-lib-taskd luci-lib-xterm taskd; do
+            cp -a "/tmp/istore-full/luci/$pkg" package/extra/istore/
+          done
+          # 修复 luci.mk 路径
+          find package/extra/istore -maxdepth 2 -name Makefile -exec \
+            sed -i 's|\.\./\.\./luci\.mk|$(TOPDIR)/feeds/luci/luci.mk|g' {} \;
+          echo "iStore 包已复制并修复路径"
+          
       - name: 替换 golang 并准备 MosDNS 依赖
         run: |
           set -euo pipefail
@@ -177,24 +194,9 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
-
-          # 1. 先处理上游 feeds
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          
-          # 追加 iStore 及其依赖所需的三个 feed
-          echo >> feeds.conf.default
-          echo 'src-git istore https://github.com/linkease/istore;main' >> feeds.conf.default
-          echo 'src-git nas https://github.com/linkease/nas-packages.git;master' >> feeds.conf.default
-          echo 'src-git nas_luci https://github.com/linkease/nas-packages-luci.git;main' >> feeds.conf.default
 
-          # 更新这三个 feed
-          ./scripts/feeds update istore
-          ./scripts/feeds update nas
-          ./scripts/feeds update nas_luci
-
-          # 强制安装 luci-app-store（-d y 会一并解析并安装其依赖）
-          ./scripts/feeds install -d y -p istore luci-app-store
           
       - name: 写入基础配置 + 应用插件清单并逐个校验
         run: |
@@ -214,11 +216,8 @@ jobs:
             # PKG_BUILD_DEPENDS 拉入 rust/host（其 bootstrap 需从 CI 下载 LLVM，404 失败）。
             # 关闭 YJIT 后 ruby 以 --disable-yjit 构建，不再依赖 rust，OpenClash 不受影响。
             echo '# CONFIG_RUBY_ENABLE_YJIT is not set'
-            # iStore 整条依赖链，全部显式选中
-            echo 'CONFIG_PACKAGE_luci-compat=y'
-            echo 'CONFIG_PACKAGE_luci-lib-taskd=y'
-            echo 'CONFIG_PACKAGE_luci-lib-xterm=y'
-            echo 'CONFIG_PACKAGE_taskd=y'        
+            # 仅保留 luci-compat 的硬依赖，其余交给 Makefile 自动处理
+            echo 'CONFIG_PACKAGE_luci-compat=y'      
           } > .config
 
           # 合并插件清单：通用 + 机型专属
