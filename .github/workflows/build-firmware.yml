@@ -158,6 +158,20 @@ jobs:
             echo "已复制 ${found} 个包到 ${dest}"
             echo "::endgroup::"
           done < ../cfg/packages.extra.conf
+          
+      - name: 替换 golang 并准备 MosDNS 依赖
+        run: |
+          set -euo pipefail
+          cd zwrt
+          # 替换 golang 为 sbwml 维护的 26.x 分支
+          rm -rf feeds/packages/lang/golang
+          git clone --depth 1 -b 26.x https://github.com/sbwml/packages_lang_golang feeds/packages/lang/golang
+          # 移除 feed 自带的 v2ray-geodata（会与 sbwml 版冲突）
+          rm -rf feeds/packages/net/v2ray-geodata
+          # 克隆 mosdns 和 v2ray-geodata 到 package/
+          rm -rf package/mosdns package/v2ray-geodata
+          git clone --depth 1 -b v5 https://github.com/sbwml/luci-app-mosdns package/mosdns
+          git clone --depth 1 https://github.com/sbwml/v2ray-geodata package/v2ray-geodata          
 
       - name: 初始化 feeds
         run: |
