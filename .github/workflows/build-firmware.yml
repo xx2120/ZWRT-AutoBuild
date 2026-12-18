@@ -186,12 +186,9 @@ jobs:
           # 2) 统一更新所有 feed
           ./scripts/feeds update -a
           
-          # 3) 兼容补丁：若当前源码树不存在 libuci-lua，则替换为新版对应的 luci-lua-runtime
-          if ! grep -rq "Package/libuci-lua" feeds/ package/; then
-            echo "检测到源码树无 libuci-lua，自动替换为 luci-lua-runtime"
-            sed -i 's/+libuci-lua/+luci-lua-runtime/g' feeds/istore/luci/luci-app-store/Makefile
-          fi
-
+          # 3) 移除老旧的 +libuci-lua 依赖（新版 OpenWrt 已由 luci.mk 自动注入 +luci-lua-runtime）
+          sed -i 's/+libuci-lua//g' feeds/istore/luci/luci-app-store/Makefile
+          
           # 4) 安装所有常规 feed，并单独按依赖链安装 luci-app-store
           ./scripts/feeds install -a
           ./scripts/feeds install -f -d y -p istore luci-app-store
