@@ -305,7 +305,9 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
-          make tools/download toolchain/download target/linux/download -j$(nproc)
+          make tools/download -j$(nproc) || make tools/download -j1 V=s
+          make toolchain/download -j1 V=s
+          make target/linux/download -j$(nproc) || make target/linux/download -j1 V=s
 
       - name: 快速测试内核模块编译（约 15 分钟抓错）
         if: ${{ env.CHECK_ONLY != 'true' }}
