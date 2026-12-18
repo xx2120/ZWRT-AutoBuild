@@ -200,8 +200,6 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
-          # 修复 Linux 7.x 下 kmod-fs-nfs-common-rpcsec 缺少 krb5.ko 依赖导致 apk 打包失败的问题
-          sed -i '/define KernelPackage\/fs-nfs-common-rpcsec/,/endef/ { /DEPENDS:=/ { /kmod-crypto-krb5/! s/$/ +kmod-crypto-krb5/ } }' package/kernel/linux/modules/fs.mk
           # 基础机型配置（所有机型同一 subtarget）
           {
             echo 'CONFIG_TARGET_zte=y'
@@ -319,19 +317,13 @@ jobs:
           # 后续串行重试反复命中同一个空目录。
           # 首次并行编译失败后，使用 -j1 V=s 串行重试，这样日志会直接停在真正报错的包上，
           # 便于定位根因，而不是被 -j 的并行输出淹没。
-          # 1) 按标准顺序先完成宿主工具、交叉工具链、内核本体与内核模块（生成全部 .provides 符号表）
-          make tools/install -j$(nproc) || make tools/install -j1 V=s
-          make toolchain/install -j$(nproc) || make toolchain/install -j1 V=s
-          make target/linux/compile -j$(nproc) || make target/linux/compile -j1 V=s
-          make package/kernel/linux/compile -j$(nproc) || make package/kernel/linux/compile -j1 V=s
-          # 2) 全量并行编译剩余所有软件包（含 fullconenat-nft）与镜像
           make -j$(nproc) > /tmp/build.log 2>&1 || {
             echo '=== 并行编译失败，提取关键错误 ==='
             grep -E 'ERROR:|failed to build|Error [12]|error:' /tmp/build.log | tail -50 || true
             FAILED_PKG=$(grep -E 'ERROR: .* failed to build' /tmp/build.log | head -1 | sed -E 's/.*ERROR: (.*) failed to build.*/\1/')
             if [ -n "$FAILED_PKG" ]; then
               echo "=== 自动单线程重编 ${FAILED_PKG} 捕获精确根因 ==="
-              make "${FAILED_PKG}/compile" -j1 V=s 2>&1 | tail -80 || true
+              make "${FAILED_PKG}/compile" -j1 V=s 2>&1 | tail -30 || true
             fi
             exit 1
           }
