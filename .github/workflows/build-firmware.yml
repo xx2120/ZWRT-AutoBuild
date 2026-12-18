@@ -300,30 +300,30 @@ jobs:
           echo "DEVICE=${DEVICE}" >> build-info.txt
           echo "STAMP=${STAMP}" >> build-info.txt
 
-      - name: 下载源码包（仅内核与工具链）
+      - name: 极速单测 NFS + CIFS（内核驱动 + 用户态包）
         if: ${{ env.CHECK_ONLY != 'true' }}
         run: |
           set -euo pipefail
           cd zwrt
+          # 下载工具链、内核及 NFS/CIFS 相关源码
           make tools/download -j$(nproc) || make tools/download -j1 V=s
           make toolchain/download -j1 V=s
           make target/linux/download -j$(nproc) || make target/linux/download -j1 V=s
+          make package/nfs-utils/download package/cifs-utils/download package/luci-app-nfs/download package/luci-app-cifs-mount/download -j1 V=s || true
 
-      - name: 快速测试内核模块编译（约 15 分钟抓错）
-        if: ${{ env.CHECK_ONLY != 'true' }}
-        run: |
-          set -euo pipefail
-          cd zwrt
-          # 只编译工具链、内核及内核模块（跳过上层软件，15分钟内直达报错点）
+          # 编译工具链与内核模块（精确捕获 NFS/CIFS 内核报错）
           make tools/install -j$(nproc)
           make toolchain/install -j$(nproc)
           make target/linux/compile -j$(nproc)
-          make package/kernel/linux/compile -j$(nproc) || {
-            echo '=== 捕获到内核模块编译失败，开始单线程输出详细报错 ==='
-            make package/kernel/linux/compile -j1 V=s 2>&1 | tail -120
+          make package/kernel/linux/compile -j1 V=s 2>&1 | tee /tmp/kmod.log || {
+            echo '=== 捕获到 NFS/CIFS 内核模块编译报错 ==='
+            tail -100 /tmp/kmod.log
             exit 1
           }
-          echo '✅ 内核模块全部编译通过！'
+
+          # 再单测 NFS/CIFS 用户态软件包
+          make package/luci-app-nfs/compile package/luci-app-cifs-mount/compile -j1 V=s
+          echo '✅ NFS 与 CIFS 内核及应用层全部编译通过！'
 
       - name: 收集产物（squashfs-sysupgrade.bin + initramfs.itb）
         if: ${{ env.CHECK_ONLY != 'true' }}
