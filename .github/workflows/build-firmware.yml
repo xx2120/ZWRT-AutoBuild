@@ -158,28 +158,7 @@ jobs:
             echo "已复制 ${found} 个包到 ${dest}"
             echo "::endgroup::"
           done < ../cfg/packages.extra.conf
-          
-      - name: 手动克隆并修复 iStore 包
-        run: |
-          set -euo pipefail
-          cd zwrt
-          # 完整克隆 istore 仓库
-          rm -rf /tmp/istore-full
-          git clone --depth 1 https://github.com/linkease/istore.git /tmp/istore-full
-          # 将 luci/ 下的 4 个包复制到 package/extra/istore/
-          mkdir -p package/extra/istore
-          for pkg in luci-app-store luci-lib-taskd luci-lib-xterm taskd; do
-            cp -a "/tmp/istore-full/luci/$pkg" package/extra/istore/
-          done
-          # 修复 luci.mk 路径
-          find package/extra/istore -maxdepth 2 -name Makefile -exec \
-            sed -i 's|\.\./\.\./luci\.mk|$(TOPDIR)/feeds/luci/luci.mk|g' {} \;
-          echo "iStore 包已复制并修复路径"
-          
-      - name: 修复 iStore 编译可能缺失的 key-build.pub
-        run: |
-          touch feeds/istore/luci-app-store/src/key-build.pub 2>/dev/null || true          
-          
+                               
       - name: 替换 golang 并准备 MosDNS 依赖
         run: |
           set -euo pipefail
@@ -198,8 +177,31 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
+
+          # 1. 先处理上游 feeds
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+
+          # 2. 追加 iStore 及其依赖所需的三个 feed
+          echo >> feeds.conf.default
+          echo 'src-git istore https://github.com/linkease/istore;main' >> feeds.conf.default
+          echo 'src-git nas https://github.com/linkease/nas-packages.git;master' >> feeds.conf.default
+          echo 'src-git nas_luci https://github.com/linkease/nas-packages-luci.git;main' >> feeds.conf.default
+
+          # 3. 更新这三个 feed
+          ./scripts/feeds update istore
+          ./scripts/feeds update nas
+          ./scripts/feeds update nas_luci
+
+          # 4. 强制安装 luci-app-store（-d y 会一并解析并安装其依赖）
+          ./scripts/feeds install -d y -p istore luci-app-store
+
+      - name: 修复 iStore 编译可能缺失的 key-build.pub
+        run: |
+          set -euo pipefail
+          cd zwrt
+          # 保险措施：如果文件不存在，则创建空的 key-build.pub 避免编译报错
+          touch feeds/istore/luci-app-store/src/key-build.pub 2>/dev/null || true
 
           
       - name: 写入基础配置 + 应用插件清单并逐个校验
