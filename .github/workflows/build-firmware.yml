@@ -177,9 +177,11 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt         
-          # 1) 引入 istore feed
-          grep -q 'src-git istore' feeds.conf.default || \
-            echo 'src-git istore https://github.com' >> feeds.conf.default
+          # 1) 引入 istore feed（先补空行防粘连）
+          if ! grep -q 'src-git istore' feeds.conf.default; then
+            echo >> feeds.conf.default
+            echo 'src-git istore https://github.com/istoreos/istore.git;main' >> feeds.conf.default
+          fi
           
           # 2) 统一更新所有 feed
           ./scripts/feeds update -a
