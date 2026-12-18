@@ -179,6 +179,11 @@ jobs:
           cd zwrt
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          # istore
+          grep -q 'src-git istore' feeds.conf.default || \
+            echo 'src-git istore https://github.com' >> feeds.conf.default
+          ./scripts/feeds update istore
+          ./scripts/feeds install -f -d y -p istore luci-app-store          
       
       - name: 写入基础配置 + 应用插件清单并逐个校验
         run: |
@@ -259,6 +264,8 @@ jobs:
               echo "::error::插件 '${real}' 未生效（机型 ${DEVICE}）：可能包名不存在或依赖不满足。请检查 plugins.conf / packages.extra.conf"
               echo "--- 相关 .config 片段 ---"
               grep -i "$real" .config || true
+              echo "--- 检查 luci-app-store Makefile 依赖 ---"
+              find package/ -name "Makefile" | xargs grep -H "luci-app-store" -A 15 || true              
               exit 1
             fi
           done < /tmp/plugin-list.txt
