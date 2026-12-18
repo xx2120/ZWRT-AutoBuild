@@ -103,7 +103,7 @@ jobs:
             git init zwrt
             cd zwrt
             git remote add origin "${REPO_URL}"
-            git fetch --depth 1 origin "${UPSTREAM_REF}"
+            git fetch origin "${UPSTREAM_REF}"
             git checkout FETCH_HEAD
           else
             git clone --depth 1 --branch "${UPSTREAM_REF}" \
