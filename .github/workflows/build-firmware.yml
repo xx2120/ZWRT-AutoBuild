@@ -158,6 +158,14 @@ jobs:
             echo "已复制 ${found} 个包到 ${dest}"
             echo "::endgroup::"
           done < ../cfg/packages.extra.conf
+
+      - name: 修复 iStore 包 Makefile 的 luci.mk 路径
+        run: |
+          set -euo pipefail
+          cd zwrt
+          # istore 的 luci/ 下包默认引用 ../../luci.mk，复制到 package/extra 后需要改为绝对路径
+          find package/extra/istore -maxdepth 2 -name Makefile -exec \
+            sed -i 's|\.\./\.\./luci\.mk|$(TOPDIR)/feeds/luci/luci.mk|g' {} \;          
           
       - name: 替换 golang 并准备 MosDNS 依赖
         run: |
@@ -177,20 +185,8 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
-
-          # 1. 先处理上游 feeds（确保 luci-compat 等依赖就位）
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-
-          # 2. 追加 iStore feed
-          echo 'src-git istore https://github.com/linkease/istore;main' >> feeds.conf.default
-          ./scripts/feeds update istore
-
-          # 3. 显式安装 luci-app-store 及其同 feed 依赖
-          ./scripts/feeds install -p istore luci-app-store
-          ./scripts/feeds install -p istore luci-lib-taskd
-          ./scripts/feeds install -p istore luci-lib-xterm
-          ./scripts/feeds install -p istore taskd
           
       - name: 写入基础配置 + 应用插件清单并逐个校验
         run: |
