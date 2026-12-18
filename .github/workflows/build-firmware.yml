@@ -214,6 +214,8 @@ jobs:
             # PKG_BUILD_DEPENDS 拉入 rust/host（其 bootstrap 需从 CI 下载 LLVM，404 失败）。
             # 关闭 YJIT 后 ruby 以 --disable-yjit 构建，不再依赖 rust，OpenClash 不受影响。
             echo '# CONFIG_RUBY_ENABLE_YJIT is not set'  
+            # 关闭 GNU tar 的 xz 依赖（避免缺少 xz-utils 导致 tar 及 luci-app-store 被隐藏）
+            echo '# CONFIG_PACKAGE_TAR_XZ is not set'            
           } > .config
 
           # 合并插件清单：通用 + 机型专属
