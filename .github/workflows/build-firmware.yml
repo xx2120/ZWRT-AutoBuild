@@ -278,8 +278,12 @@ jobs:
               echo "::error::插件 '${real}' 未生效（机型 ${DEVICE}）：可能包名不存在或依赖不满足。请检查 plugins.conf / packages.extra.conf"
               echo "--- 相关 .config 片段 ---"
               grep -i "$real" .config || true
-              echo "--- 检查 Kconfig 包索引 (tmp/.packageinfo) ---"
-              grep -A 15 "Package: ${real}" tmp/.packageinfo || echo "未在 tmp/.packageinfo 中找到 ${real}"
+              echo "--- 检查 Kconfig 真实依赖表达式 ---"
+              sed -n "/config PACKAGE_${real}$/,/^$/p" tmp/.config-package.in || true
+              echo "--- 检查核心依赖是否存在 ---"
+              for dep in tar mount-utils luci-lua-runtime; do
+                grep -E "PACKAGE_${dep}[= ]" .config || echo "缺失或未启用: ${dep}"
+              done
               exit 1
             fi
           done < /tmp/plugin-list.txt
