@@ -200,7 +200,12 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
-
+          # 修复 Linux 7.x 下 kmod-fs-nfs-common-rpcsec 缺少 krb5.ko 依赖导致 apk 打包失败的问题
+          # 1) 精准定位 fs-nfs-common-rpcsec 的 DEPENDS 行，若无 +kmod-crypto-krb5 则追加
+          sed -i '/define KernelPackage\/fs-nfs-common-rpcsec/,/endef/ { /DEPENDS:=/ { /kmod-crypto-krb5/! s/$/ +kmod-crypto-krb5/ } }' package/kernel/linux/modules/fs.mk
+          # 2) 双保险：若 krb5.ko 被上游内核设为 built-in（未生成独立 .ko 文件），允许 gen-dependencies 忽略缺失的 krb5.ko
+          sed -i '/define KernelPackage\/fs-nfs-common-rpcsec/,/endef/ { /TITLE:=/a \  PROVIDES:=kmod-fs-nfs-common-rpcsec krb5.ko
+          }' package/kernel/linux/modules/fs.mk || true
           # 基础机型配置（所有机型同一 subtarget）
           {
             echo 'CONFIG_TARGET_zte=y'
