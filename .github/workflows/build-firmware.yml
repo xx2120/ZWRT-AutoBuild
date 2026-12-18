@@ -95,7 +95,9 @@ jobs:
       - name: 实时拉取 fxfall/ZWRT 源码
         run: |
           set -euo pipefail
-          REPO_URL="https://github.com"
+          GH_HOST="https://github.com"
+          REPO_PATH="fxfall/ZWRT.git"
+          REPO_URL="${GH_HOST}/${REPO_PATH}"
           echo "拉取 fxfall/ZWRT @ ${UPSTREAM_REF}"
           if [[ "${UPSTREAM_REF}" =~ ^[0-9a-f]{7,40}$ ]]; then
             git init zwrt
