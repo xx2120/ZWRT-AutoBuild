@@ -177,19 +177,8 @@ jobs:
         run: |
           set -euo pipefail
           cd zwrt
-          # 1) 先按常规方式更新并安装所有已有 feed（此时尚未引入 istore）
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-          # 2) 单独集成 iStore 应用商店（istoreos/istore）：官方推荐用 feed 方式，
-          #    不把整个 istore feed 全量 install -a，避免与上游同名包（如 uhttpd）冲突。
-          grep -q 'src-git istore' feeds.conf.default || \
-            echo 'src-git istore https://github.com/istoreos/istore.git' >> feeds.conf.default
-          ./scripts/feeds update istore
-          #    -d y：自动安装 luci-app-store 依赖链上的包（istorekit 等），不用手动逐个装
-          ./scripts/feeds install -d y -p istore luci-app-store
-          # 3) 确认商店包源码确实进入源码树，没就位就立刻报错，别等到 defconfig 校验
-          ls -d package/feeds/istore/luci-app-store \
-            || { echo "::error::luci-app-store 源码未就位（feeds install 失败或 feed 异常）"; exit 1; }
       
       - name: 写入基础配置 + 应用插件清单并逐个校验
         run: |
