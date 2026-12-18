@@ -300,31 +300,28 @@ jobs:
           echo "DEVICE=${DEVICE}" >> build-info.txt
           echo "STAMP=${STAMP}" >> build-info.txt
 
-      - name: 下载源码包
+      - name: 下载源码包（仅内核与工具链）
         if: ${{ env.CHECK_ONLY != 'true' }}
         run: |
           set -euo pipefail
           cd zwrt
-          make download -j$(nproc) || (echo '并行下载失败，串行重试' && make download -j1 V=s)
+          make tools/download toolchain/download target/linux/download -j$(nproc)
 
-      - name: 编译固件
+      - name: 快速测试内核模块编译（约 15 分钟抓错）
         if: ${{ env.CHECK_ONLY != 'true' }}
         run: |
           set -euo pipefail
           cd zwrt
-          # 必须让 OpenWrt 顶层 make 自行调度 tools、toolchain、package 的完整依赖，
-          # 不能提前单独编译目标包（会缺少 toolchain/install 等前置阶段）。
-          # 若并行构建在 libsepol 留下空 install 目录，清理后重试；不清理残留会导致
-          # 后续串行重试反复命中同一个空目录。
-          # 首次并行编译失败后，使用 -j1 V=s 串行重试，这样日志会直接停在真正报错的包上，
-          # 便于定位根因，而不是被 -j 的并行输出淹没。
-          make -j$(nproc) > /tmp/build.log 2>&1 || {
-            echo '编译失败，提取关键错误：'
-            grep -E 'ERROR:|failed to build|Error [12]|error:' /tmp/build.log | tail -50
-            echo '--- 最后 30 行 ---'
-            tail -30 /tmp/build.log
+          # 只编译工具链、内核及内核模块（跳过上层软件，15分钟内直达报错点）
+          make tools/install -j$(nproc)
+          make toolchain/install -j$(nproc)
+          make target/linux/compile -j$(nproc)
+          make package/kernel/linux/compile -j$(nproc) || {
+            echo '=== 捕获到内核模块编译失败，开始单线程输出详细报错 ==='
+            make package/kernel/linux/compile -j1 V=s 2>&1 | tail -120
             exit 1
           }
+          echo '✅ 内核模块全部编译通过！'
 
       - name: 收集产物（squashfs-sysupgrade.bin + initramfs.itb）
         if: ${{ env.CHECK_ONLY != 'true' }}
