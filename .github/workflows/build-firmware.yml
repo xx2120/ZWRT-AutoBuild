@@ -253,6 +253,9 @@ jobs:
             esac
           done < /tmp/plugin-list.txt
 
+          # 强制清理旧包索引缓存，确保新引入的 feeds/istore 被 Kconfig 完整扫描
+          rm -rf tmp/
+          
           # make defconfig 是 Kconfig 的权威判定：不存在的符号会被丢弃，
           # 依赖不满足的包会被自动设为 not set。据此逐个校验最可靠。
           make defconfig
@@ -278,8 +281,8 @@ jobs:
               echo "::error::插件 '${real}' 未生效（机型 ${DEVICE}）：可能包名不存在或依赖不满足。请检查 plugins.conf / packages.extra.conf"
               echo "--- 相关 .config 片段 ---"
               grep -i "$real" .config || true
-              echo "--- 检查 luci-app-store Makefile 依赖 ---"
-              find package/ -name "Makefile" | xargs grep -H "luci-app-store" -A 15 || true              
+              echo "--- 检查 Kconfig 包索引 (tmp/.packageinfo) ---"
+              grep -A 15 "Package: ${real}" tmp/.packageinfo || echo "未在 tmp/.packageinfo 中找到 ${real}"
               exit 1
             fi
           done < /tmp/plugin-list.txt
