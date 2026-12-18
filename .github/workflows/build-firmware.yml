@@ -210,8 +210,11 @@ jobs:
             # PKG_BUILD_DEPENDS 拉入 rust/host（其 bootstrap 需从 CI 下载 LLVM，404 失败）。
             # 关闭 YJIT 后 ruby 以 --disable-yjit 构建，不再依赖 rust，OpenClash 不受影响。
             echo '# CONFIG_RUBY_ENABLE_YJIT is not set'
-            # iStore 硬依赖，必须显式选中（luci-app-store 不会自动拉取）            
-            echo 'CONFIG_PACKAGE_luci-compat=y'            
+            # iStore 整条依赖链，全部显式选中
+            echo 'CONFIG_PACKAGE_luci-compat=y'
+            echo 'CONFIG_PACKAGE_luci-lib-taskd=y'
+            echo 'CONFIG_PACKAGE_luci-lib-xterm=y'
+            echo 'CONFIG_PACKAGE_taskd=y'        
           } > .config
 
           # 合并插件清单：通用 + 机型专属
