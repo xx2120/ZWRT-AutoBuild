@@ -176,15 +176,14 @@ jobs:
       - name: 初始化 feeds
         run: |
           set -euo pipefail
-          cd zwrt
-          # iStore feed（不使用 -d y，避免强制覆盖上游依赖）
-          echo 'src-git istore https://github.com/linkease/istore;main' >> feeds.conf.default
-          ./scripts/feeds update istore
-          ./scripts/feeds install -p istore luci-app-store
-          
+          cd zwrt        
           # 原有 feeds          
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          # iStore feed（不使用 -d y，避免强制覆盖上游依赖）
+          echo 'src-git istore https://github.com/linkease/istore;main' >> feeds.conf.default
+          ./scripts/feeds update istore
+          ./scripts/feeds install -p istore luci-app-store          
 
       - name: 写入基础配置 + 应用插件清单并逐个校验
         run: |
