@@ -322,6 +322,8 @@ jobs:
           # 后续串行重试反复命中同一个空目录。
           # 首次并行编译失败后，使用 -j1 V=s 串行重试，这样日志会直接停在真正报错的包上，
           # 便于定位根因，而不是被 -j 的并行输出淹没。
+          # 先完成内核模块与 .provides 符号表生成，防止 fullconenat-nft 等第三方内核模块并行抢跑报错
+          make package/kernel/linux/compile -j$(nproc) || make package/kernel/linux/compile -j1 V=s
           make -j$(nproc) > /tmp/build.log 2>&1 || {
             echo '=== 并行编译失败，提取关键错误 ==='
             grep -E 'ERROR:|failed to build|Error [12]|error:' /tmp/build.log | tail -50 || true
