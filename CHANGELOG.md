@@ -4,7 +4,8 @@
 
 条目按时间倒序排列，精确到日，格式：`## YYYY-MM-DD` + 变更列表。
 
-
+## 2026-12-26
+- 添加 luci-app-ramfree、luci-app-poweroffdevice
 
 ## 2026-12-17
 
